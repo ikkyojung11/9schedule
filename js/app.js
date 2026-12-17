@@ -25,8 +25,8 @@
     } catch (_) {}
   }
 
-  const today = S.getTodayLocal();
-  const todayKey = S.toDateKey(today.year, today.month, today.day);
+  let today = S.getTodayLocal();
+  let todayKey = S.toDateKey(today.year, today.month, today.day);
   const initialTeam = (() => {
     const saved = Number(safeGet(STORAGE_KEYS.DEFAULT_TEAM, String(S.DEFAULT_TEAM)));
     return S.TEAMS.includes(saved) ? saved : S.DEFAULT_TEAM;
@@ -815,4 +815,30 @@
   initCalendarSwipe();
   bindEvents();
   renderAll();
+
+  // 자정이 지나 앱으로 복귀했을 때 '오늘' 표시 자동 갱신 (타이머 0, 복귀 시 1회만 확인)
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    const now = S.getTodayLocal();
+    const nowKey = S.toDateKey(now.year, now.month, now.day);
+    if (nowKey !== todayKey) {
+      const wasSelectingPrevToday = state.selectedDateKey === todayKey;
+      today = now;
+      todayKey = nowKey;
+      if (wasSelectingPrevToday) state.selectedDateKey = todayKey;
+      paneHtmlCache.clear();
+      renderAll();
+    }
+  });
+
+  // 오프라인 동작용 Service Worker 등록 (http/https 환경에서만)
+  if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
+    window.addEventListener(
+      'load',
+      () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      },
+      { once: true }
+    );
+  }
 })();
