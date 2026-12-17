@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#ffffff">
+  <script>
+    try {
+      var savedScheme = localStorage.getItem('shift-app-color-scheme');
+      var meta = document.querySelector('meta[name="color-scheme"]');
+      meta.content = savedScheme === 'dark' || savedScheme === 'light'
+        ? savedScheme
+        : savedScheme === 'system' ? 'light dark' : 'light';
+    } catch (e) {}
+  </script>
+  <title>근무표 · 7조 2교대</title>
+  <meta name="description" content="7조 2교대 98일 순환 직장 근무표 — 스와이프 월간 달력, 전 조 비교, 휴무 찾기">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./js/schedule.js"></script>
+  <script defer src="./js/holidays.js"></script>
+  <script defer src="./js/app.js"></script>
+</head>
+<body>
+  <div class="app-frame">
+    <!-- Top App Bar -->
+    <header class="top-bar">
+      <div class="top-bar-left">
+        <button type="button" id="btn-open-drawer" class="icon-btn" aria-label="메뉴 열기">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+
+        <div class="month-title-trigger">
+          <h1 id="header-month-title" class="header-month-title">2026. 12</h1>
+          <label for="month-jump-input" class="sr-only">연월 선택</label>
+          <input type="month" id="month-jump-input" class="month-jump-overlay" aria-label="연월 직접 선택">
+        </div>
+
+        <button type="button" id="btn-team-badge" class="team-badge-btn" title="조 변경">6조</button>
+      </div>
+
+      <div class="top-bar-right">
+        <button type="button" id="btn-top-today" class="today-pill-btn" title="오늘로 이동">오늘</button>
+        <button type="button" id="btn-top-share" class="icon-btn" aria-label="공유" title="근무표 링크 공유">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="18" cy="5" r="3"></circle>
+            <circle cx="6" cy="12" r="3"></circle>
+            <circle cx="18" cy="19" r="3"></circle>
+            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+          </svg>
+        </button>
+        <button type="button" id="btn-top-stats" class="icon-btn" aria-label="월간 근무 통계" title="월간 근무 통계">
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2.5"></rect>
+            <line x1="8" y1="16" x2="8" y2="11"></line>
+            <line x1="12" y1="16" x2="12" y2="8"></line>
+            <line x1="16" y1="16" x2="16" y2="13"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Views -->
+    <main class="view-host">
+      <!-- View 1: Monthly Calendar (Smooth Left/Right Swipe) -->
+      <section id="view-calendar" class="tab-view" aria-label="월간 근무표">
+        <div class="weekday-header" aria-hidden="true">
+          <span class="sun">일</span>
+          <span>월</span>
+          <span>화</span>
+          <span>수</span>
+          <span>목</span>
+          <span>금</span>
+          <span class="sat">토</span>
+        </div>
+
+        <div id="calendar-swipe-viewport" class="calendar-swipe-viewport">
+          <div id="calendar-swipe-track" class="calendar-swipe-track">
+            <div class="calendar-pane" id="calendar-pane-prev" aria-hidden="true"></div>
+            <div class="calendar-pane" id="calendar-pane-curr" role="grid" aria-label="현재 월 근무표"></div>
+            <div class="calendar-pane" id="calendar-pane-next" aria-hidden="true"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- View 2: All 7 Teams Comparison -->
+      <section id="view-matrix" class="tab-view scrollable-view" hidden aria-label="전체 조 비교">
+        <div class="subview-header">
+          <div class="subview-nav">
+            <button type="button" id="btn-matrix-prev" class="mini-nav-btn" aria-label="이전 달">‹</button>
+            <h2 id="matrix-title" class="subview-title">2026. 12 전체 조 비교</h2>
+            <button type="button" id="btn-matrix-next" class="mini-nav-btn" aria-label="다음 달">›</button>
+          </div>
+          <span class="subview-hint" id="matrix-hint">6조 강조 · 행을 눌러 상세 보기</span>
+        </div>
+        <div class="matrix-wrap">
+          <table class="matrix-table">
+            <thead>
+              <tr>
+                <th scope="col" class="sticky-col">날짜</th>
+                <th scope="col" data-team-col="1">1조</th>
+                <th scope="col" data-team-col="2">2조</th>
+                <th scope="col" data-team-col="3">3조</th>
+                <th scope="col" data-team-col="4">4조</th>
+                <th scope="col" data-team-col="5">5조</th>
+                <th scope="col" data-team-col="6">6조</th>
+                <th scope="col" data-team-col="7">7조</th>
+              </tr>
+            </thead>
+            <tbody id="matrix-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- View 3: Date Lookup & Matching Rest Finder -->
+      <section id="view-finder" class="tab-view scrollable-view" hidden aria-label="날짜 및 휴무 찾기">
+        <div class="subview-pad">
+          <div class="card-block">
+            <h2 class="card-title">특정 날짜 근무 조회</h2>
+            <div class="inline-row">
+              <label for="lookup-date-input" class="sr-only">날짜 선택</label>
+              <input type="date" id="lookup-date-input" class="field-input">
+              <button type="button" id="btn-lookup-jump" class="btn btn-outline">달력 이동</button>
+            </div>
+            <div id="lookup-result" class="lookup-result"></div>
+          </div>
+
+          <div class="card-block">
+            <h2 class="card-title">휴무일 · 같이 쉬는 날 찾기</h2>
+            <div class="finder-form">
+              <div class="field-col">
+                <label for="finder-compare-team">함께 비교할 조</label>
+                <select id="finder-compare-team" class="field-input"></select>
+              </div>
+              <div class="field-col">
+                <label for="finder-shift-mode">찾을 근무</label>
+                <select id="finder-shift-mode" class="field-input">
+                  <option value="rest">휴무(휴)만</option>
+                  <option value="rest_off">휴무 + 비번 (휴/비)</option>
+                  <option value="day">주간(주)</option>
+                  <option value="night">야간(야)</option>
+                </select>
+              </div>
+              <label class="check-label">
+                <input type="checkbox" id="finder-weekend-only">
+                <span>주말(토·일)만 보기</span>
+              </label>
+            </div>
+            <div id="finder-results" class="finder-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- View 4: Monthly Stats -->
+      <section id="view-stats" class="tab-view scrollable-view" hidden aria-label="근무 통계">
+        <div class="subview-pad">
+          <div class="card-block" id="stats-today-card"></div>
+
+          <div class="card-block">
+            <h2 class="card-title" id="stats-month-title">2026년 12월 근무 통계</h2>
+            <div id="stats-month-grid" class="stats-grid"></div>
+            <p id="stats-month-extra" class="muted-text"></p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation Bar (4 schedule-focused tabs) -->
+    <nav class="bottom-nav" role="tablist" aria-label="하단 메뉴">
+      <button type="button" class="nav-item" role="tab" aria-selected="true" data-tab="calendar" aria-label="월간 달력">
+        <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="17" rx="2.5"></rect>
+          <line x1="16" y1="2" x2="16" y2="6"></line>
+          <line x1="8" y1="2" x2="8" y2="6"></line>
+          <line x1="3" y1="10" x2="21" y2="10"></line>
+          <rect x="7" y="13" width="3" height="3" rx="0.5" fill="currentColor" stroke="none"></rect>
+          <rect x="13" y="13" width="3" height="3" rx="0.5" fill="currentColor" stroke="none"></rect>
+        </svg>
+        <span class="nav-label">근무표</span>
+      </button>
+      <button type="button" class="nav-item" role="tab" aria-selected="false" data-tab="matrix" aria-label="전체 조 비교">
+        <svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>
+        </svg>
+        <span class="nav-label">전 조 비교</span>
+      </button>
+      <button type="button" class="nav-item" role="tab" aria-selected="false" data-tab="finder" aria-label="날짜 및 휴무 찾기">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <rect x="3" y="3" width="8" height="8" rx="1.5"></rect>
+          <rect x="3" y="13" width="8" height="8" rx="1.5"></rect>
+          <rect x="13" y="13" width="8" height="8" rx="1.5"></rect>
+          <rect x="14.2" y="4.2" width="6.5" height="6.5" rx="1.2" transform="rotate(45 17.5 7.5)"></rect>
+        </svg>
+        <span class="nav-label">휴무 찾기</span>
+      </button>
+      <button type="button" class="nav-item" role="tab" aria-selected="false" data-tab="stats" aria-label="근무 통계">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="2.5"></rect>
+          <line x1="8" y1="16" x2="8" y2="11"></line>
+          <line x1="12" y1="16" x2="12" y2="8"></line>
+          <line x1="16" y1="16" x2="16" y2="13"></line>
+        </svg>
+        <span class="nav-label">통계</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Left Slide-Out Navigation Drawer (Team, Today, Theme, Spec only) -->
+  <dialog id="drawer-dialog" class="drawer-dialog" closedby="any" aria-labelledby="drawer-title">
+    <div class="drawer-header">
+      <div>
+        <h1 id="drawer-title" class="drawer-title">7조 2교대 근무표</h1>
+        <p class="drawer-sub">98일 순환 · 기준일 2026-05-01</p>
+      </div>
+      <form method="dialog">
+        <button type="submit" class="icon-btn" aria-label="메뉴 닫기" value="close">✕</button>
+      </form>
+    </div>
+
+    <div class="drawer-body">
+      <div class="drawer-section">
+        <h2 class="drawer-section-title">내 조 선택</h2>
+        <div id="drawer-team-grid" class="team-pill-grid"></div>
+      </div>
+
+      <div class="drawer-section">
+        <button type="button" id="btn-drawer-today" class="btn btn-outline full-width">오늘 날짜로 이동</button>
+      </div>
+
+      <div class="drawer-section">
+        <h2 class="drawer-section-title">화면 테마</h2>
+        <div class="seg-row" role="radiogroup" aria-label="화면 테마">
+          <label class="seg-chip"><input type="radio" name="colorScheme" value="light"><span>라이트</span></label>
+          <label class="seg-chip"><input type="radio" name="colorScheme" value="dark"><span>다크</span></label>
+          <label class="seg-chip"><input type="radio" name="colorScheme" value="system"><span>시스템</span></label>
+        </div>
+      </div>
+
+      <details class="spec-box">
+        <summary>근무 패턴 사양 · 6조 검산</summary>
+        <p class="muted-text" style="margin-block-start:8px;">
+          기본 7일 순환 <code>[주, 주, 야, 비, 야, 비, 휴]</code> · 격주 일요일(<code>i % 14 === 9</code>) 전날 반복 및 <code>비 → 휴</code> 전환
+        </p>
+        <div id="spec-verify-chips" class="verify-row"></div>
+      </details>
+    </div>
+  </dialog>
+
+  <!-- Day Detail Bottom Sheet (Schedule Info Only, No Memos) -->
+  <dialog id="day-dialog" class="sheet-dialog" closedby="any" aria-labelledby="day-dialog-title">
+    <div class="sheet-header">
+      <div>
+        <h1 id="day-dialog-title" class="sheet-title">2026. 12. 17 (목)</h1>
+        <p id="day-dialog-subtitle" class="sheet-sub"></p>
+      </div>
+      <form method="dialog">
+        <button type="submit" class="icon-btn" aria-label="닫기" value="close">✕</button>
+      </form>
+    </div>
+    <div class="sheet-body">
+      <div id="day-dialog-summary" class="day-summary-row"></div>
+      <div id="day-dialog-cycle" class="cycle-note"></div>
+
+      <div class="detail-group">
+        <h2 class="detail-heading">전체 7개 조 근무</h2>
+        <div id="day-dialog-teams" class="teams-7-grid"></div>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "7조 2교대 근무표",
+  "short_name": "근무표",
+  "description": "7조 2교대 (98일 순환) 직장 근무표 웹앱",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f1218",
+  "theme_color": "#4f46e5",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "name": "shift-schedule-7team",
+  "version": "1.2.0",
+  "private": true,
+  "description": "7조 2교대 (98일 순환) 초경량 순수 근무표 웹앱",
+  "scripts": {
+    "test": "node tests/verify_schedule.js"
+  }
+}
